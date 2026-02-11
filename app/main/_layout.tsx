@@ -6,7 +6,7 @@ export default function MainLayout() {
       <Stack.Screen name="dashboard" />
       <Stack.Screen name="profile" />
       <Stack.Screen name="settings" />
-      <Stack.Screen name="about" />
+      <Stack.Screen name="aboutus" />
     </Stack>
   );
 }

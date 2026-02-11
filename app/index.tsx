@@ -6,16 +6,16 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 export default function SplashScreen() {
   
   useEffect(() => {
-    // 1. Simulate a loading process (checking login status, fetching data, etc.)
     const timer = setTimeout(() => {
       
-      // 2. Navigate to the Onboarding screen
-      // (Change this to '/main/dashboard' if you want to skip login for testing)
-      router.replace('/auth/onboarding'); 
+      // --- CHANGE THIS LINE ---
+      // Old: router.replace('/auth/onboarding');
+      // New: Go directly to Login
+      router.replace('/auth/login'); 
       
-    }, 2500); // 2.5 seconds delay
+    }, 2500);
 
-    return () => clearTimeout(timer); // Cleanup timer if user closes app
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -30,7 +30,7 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#4c669f', // Matches your blue background
+    backgroundColor: '#4c669f',
     justifyContent: 'center',
     alignItems: 'center',
   },

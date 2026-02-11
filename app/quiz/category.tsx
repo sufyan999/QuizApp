@@ -1,24 +1,78 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator, Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
+} from 'react-native';
+
+// 1. Import Firebase
+import { collection, getCountFromServer } from 'firebase/firestore';
+import { db } from '../../firebaseConfig';
 
 export default function CategoryDetailScreen() {
-  const { name } = useLocalSearchParams();
+  // Get ID and Name passed from Dashboard
+  const { id, name } = useLocalSearchParams(); 
+
+  const [questionCount, setQuestionCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  // 2. Fetch Question Count
+  useEffect(() => {
+    const fetchDetails = async () => {
+      try {
+        if (!id) return;
+
+        // Reference to the subcollection "questions" inside this quiz
+        const questionsColl = collection(db, "quizzes", id as string, "questions");
+        
+        // Get the real count
+        const snapshot = await getCountFromServer(questionsColl);
+        setQuestionCount(snapshot.data().count);
+
+      } catch (error) {
+        console.error("Error fetching details:", error);
+        Alert.alert("Error", "Could not load quiz details.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDetails();
+  }, [id]);
+
+  const handleStartQuiz = () => {
+    if (questionCount === 0) {
+      Alert.alert("Oops", "This quiz has no questions yet!");
+      return;
+    }
+
+    // 3. Pass the ID to the Play Screen
+    router.push({
+      pathname: '/quiz/play',
+      params: { quizId: id, quizName: name }
+    });
+  };
 
   return (
     <View style={styles.container}>
       
+      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color="#1F2937" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{name} Quiz</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>{name} Quiz</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         
+        {/* Hero Section */}
         <View style={styles.hero}>
           <View style={styles.iconCircle}>
             <Ionicons name="book" size={60} color="#6C63FF" />
@@ -27,24 +81,34 @@ export default function CategoryDetailScreen() {
           <Text style={styles.subtitle}>Test your knowledge in {name}!</Text>
         </View>
 
+        {/* Stats Grid */}
         <View style={styles.statsContainer}>
           <View style={styles.statItem}>
             <Ionicons name="help-circle" size={24} color="#6C63FF" />
-            <Text style={styles.statValue}>10</Text>
+            
+            {loading ? (
+              <ActivityIndicator size="small" color="#6C63FF" style={{marginTop: 5}} />
+            ) : (
+              <Text style={styles.statValue}>{questionCount}</Text>
+            )}
+            
             <Text style={styles.statLabel}>Questions</Text>
           </View>
+          
           <View style={styles.statItem}>
             <Ionicons name="infinite" size={24} color="#6C63FF" />
             <Text style={styles.statValue}>No Limit</Text>
             <Text style={styles.statLabel}>Timer</Text>
           </View>
+          
           <View style={styles.statItem}>
             <Ionicons name="star" size={24} color="#6C63FF" />
-            <Text style={styles.statValue}>+100</Text>
-            <Text style={styles.statLabel}>Points</Text>
+            <Text style={styles.statValue}>+10</Text>
+            <Text style={styles.statLabel}>Points/Q</Text>
           </View>
         </View>
 
+        {/* Rules */}
         <View style={styles.rulesContainer}>
           <Text style={styles.sectionHeader}>Instructions</Text>
           
@@ -67,12 +131,18 @@ export default function CategoryDetailScreen() {
         </View>
       </ScrollView>
 
+      {/* Start Button */}
       <View style={styles.footer}>
         <TouchableOpacity 
-          style={styles.startBtn}
-          onPress={() => router.push('/quiz/play')} 
+          style={[styles.startBtn, loading && { opacity: 0.7 }]}
+          onPress={handleStartQuiz}
+          disabled={loading}
         >
-          <Text style={styles.startBtnText}>Start Quiz</Text>
+          {loading ? (
+             <ActivityIndicator color="white" />
+          ) : (
+             <Text style={styles.startBtnText}>Start Quiz</Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -97,7 +167,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center', 
     alignItems: 'center' 
   },
-  headerTitle: { fontSize: 18, fontWeight: 'bold', color: '#1F2937' },
+  headerTitle: { fontSize: 18, fontWeight: 'bold', color: '#1F2937', maxWidth: '70%' },
   scrollContent: { paddingBottom: 100 },
   hero: { alignItems: 'center', marginTop: 30, marginBottom: 30 },
   iconCircle: { 
@@ -109,7 +179,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
     marginBottom: 20 
   },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#1F2937', marginBottom: 8 },
+  title: { fontSize: 28, fontWeight: 'bold', color: '#1F2937', marginBottom: 8, textAlign: 'center' },
   subtitle: { fontSize: 16, color: '#9CA3AF' },
   statsContainer: { 
     flexDirection: 'row', 
